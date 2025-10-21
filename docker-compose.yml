@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # ----------------------------------------
+  # Servicio Web (PHP con Apache)
+  # ----------------------------------------
+  web:
+    build:
+      context: .
+      # Apunta al Dockerfile dentro de la subcarpeta 'docker/php/'
+      dockerfile: docker/php/Dockerfile 
+    container_name: hacer1u1_web
+    ports:
+      - "80:80"  # Acceso a la aplicación: http://localhost/
+    volumes:
+      # Monta la raíz de tu proyecto (HACER1U1) como el /var/www/html del contenedor
+      # Así, todos tus archivos .php y .html estarán disponibles.
+      - .:/var/www/html 
+    depends_on:
+      - db
+
+  # ----------------------------------------
+  # Servicio de Base de Datos (MySQL)
+  # ----------------------------------------
+  db:
+    image: mysql:5.7
+    container_name: hacer1u1_db
+    environment:
+      # ⚠️ REEMPLAZA estos valores con tus credenciales
+      MYSQL_ROOT_PASSWORD: molotov 
+      MYSQL_DATABASE: hacer1u1_db
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: molotov
+    volumes:
+      # 1. Persistencia de datos para MySQL (se creará una carpeta 'db_data' al ejecutar)
+      - db_data:/var/lib/mysql 
+      # 2. Inicialización: Monta el archivo protect.sql directamente.
+      # Nota: MySQL ejecuta cualquier archivo .sql en este directorio la primera vez.
+      - ./protect.sql:/docker-entrypoint-initdb.d/protect.sql 
+    ports:
+      - "3306:3306" 
+
+  # ----------------------------------------
+  # Servicio de Gestión de Base de Datos (phpMyAdmin)
+  # ----------------------------------------
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: hacer1u1_pma
+    environment:
+      PMA_HOST: db 
+      MYSQL_ROOT_PASSWORD: molotov
+    ports:
+      - "8080:80"  # Acceso a phpMyAdmin: http://localhost:8080/
+    depends_on:
+      - db
+
+# ----------------------------------------
+# Volumen para la Persistencia de Datos
+# ----------------------------------------
+volumes:
+  db_data:
